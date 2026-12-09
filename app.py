@@ -116,6 +116,22 @@ def read_pdf(file) -> str:
     return "\n".join((page.extract_text() or "") for page in reader.pages)
 
 
+def ocr_pdf_with_gemini(pdf_bytes: bytes) -> str:
+    """Fallback for scanned PDFs: let Gemini read the PDF directly."""
+    key = get_api_key(manual_key)
+    if not key:
+        return ""
+    client = make_client(key)
+    response = client.models.generate_content(
+        model=model,
+        contents=[
+            types.Part.from_bytes(data=pdf_bytes, mime_type="application/pdf"),
+            "Transcribe all the text in this document. Return only the text.",
+        ],
+    )
+    return response.text or ""
+
+
 def read_docx(file) -> str:
     doc = Document(file)
     return "\n".join(p.text for p in doc.paragraphs)
@@ -148,13 +164,17 @@ def handle_uploads(files):
         try:
             ext = f.name.lower().rsplit(".", 1)[-1]
             if ext == "pdf":
-                text = read_pdf(f)
+                data = f.getvalue()
+                text = read_pdf(io.BytesIO(data))
+                if not text.strip():
+                    with st.spinner(f"No text layer in {f.name}, reading it with AI..."):
+                        text = ocr_pdf_with_gemini(data)
             elif ext == "docx":
                 text = read_docx(f)
             else:
                 text = f.read().decode("utf-8", errors="ignore")
-            add_source(f.name, text)
             st.session_state.processed_files.add(key)
+            add_source(f.name, text)
         except Exception as e:
             st.error(f"Could not read {f.name}: {e}")
 
@@ -225,11 +245,14 @@ with st.sidebar:
 
     url = st.text_input("Add website URL")
     if st.button("Add URL") and url:
-        try:
-            with st.spinner("Fetching page..."):
-                add_source(url, read_url(url))
-        except Exception as e:
-            st.error(f"Could not fetch URL: {e}")
+        if not url.startswith(("http://", "https://")):
+            st.error("Enter a full link starting with https://")
+        else:
+            try:
+                with st.spinner("Fetching page..."):
+                    add_source(url, read_url(url))
+            except Exception as e:
+                st.error(f"Could not fetch URL: {e}")
 
     with st.expander("Paste text"):
         pasted_title = st.text_input("Title", value="Pasted text")
