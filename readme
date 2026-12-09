@@ -1,0 +1,106 @@
+# 📓 StudyLM — a NotebookLM-style research assistant
+
+A Streamlit web app that lets you upload your own sources and chat with them, generate study material, and listen to a podcast-style overview. Built as a student project and powered by the Gemini API.
+
+## Features
+
+- **Sources:** upload PDF, DOCX, TXT, MD files, add website URLs, or paste text
+- **Source control:** turn individual sources on or off, delete them
+- **Grounded chat:** answers come from your sources with `[S1]`-style citations and a "Passages used" view
+- **Studio:** summary, briefing doc, study guide, FAQ, timeline, mind map (Graphviz)
+- **Extras beyond NotebookLM basics:**
+  - Interactive quiz with scoring and explanations
+  - Flashcards with CSV export (works with Anki)
+  - Audio overview: two-host script plus optional MP3
+  - Explanation level (ELI5 / Student / Expert)
+  - Output language selector
+  - Export chat and outputs as Markdown
+
+## Setup
+
+```bash
+git clone https://github.com/<your-username>/<your-repo>.git
+cd <your-repo>
+
+python -m venv .venv
+# Windows:  .venv\Scripts\activate
+# Mac/Linux: source .venv/bin/activate
+
+pip install -r requirements.txt
+```
+
+### API key
+
+Get a free key from [Google AI Studio](https://aistudio.google.com/apikey), then use **one** of these:
+
+1. **Local `.env` file (recommended):** copy `.env.example` to `.env` and paste your key.
+2. **Sidebar:** paste it in the "Gemini API key" box (not saved anywhere).
+3. **Streamlit secrets:** create `.streamlit/secrets.toml` with `GEMINI_API_KEY = "your_key"`.
+
+> ⚠️ Never commit `.env` or `secrets.toml`. They are already listed in `.gitignore`.
+
+### Run
+
+```bash
+streamlit run app.py
+```
+
+## Upload to GitHub
+
+```bash
+git init
+git add .
+git status          # make sure .env is NOT listed
+git commit -m "Initial commit: StudyLM"
+git branch -M main
+git remote add origin https://github.com/<your-username>/<your-repo>.git
+git push -u origin main
+```
+
+If you ever push a key by mistake, **delete that key in AI Studio and create a new one**. Removing the file from Git is not enough because it stays in the history.
+
+## Deploy free on Streamlit Community Cloud
+
+1. Push the repo to GitHub.
+2. Go to [share.streamlit.io](https://share.streamlit.io) and create a new app from your repo (`app.py`).
+3. Open **Advanced settings → Secrets** and add:
+   ```toml
+   GEMINI_API_KEY = "your_key"
+   ```
+
+## Project structure
+
+```
+.
+├── app.py             # the Streamlit app
+├── requirements.txt   # dependencies
+├── .gitignore         # keeps secrets out of Git
+├── .env.example       # template for your API key
+└── README.md
+```
+
+## How it works
+
+1. Files and URLs are converted to plain text and split into overlapping chunks.
+2. For chat, TF-IDF finds the most relevant chunks and sends only those to the model.
+3. For Studio, Quiz, Flashcards and Audio, the full text of the active sources is sent (up to a size limit).
+4. The model is told to answer only from the sources and to cite them.
+
+## Limitations
+
+- Scanned PDFs (images) have no text, so they need OCR first.
+- TF-IDF retrieval is keyword based. Embeddings would give better semantic search.
+- Source data lives in the session only, so it is lost on refresh.
+
+## Ideas to extend
+
+- YouTube transcript sources
+- Embeddings plus a vector store (FAISS / Chroma) for better retrieval
+- Save notebooks to a database or local files
+- OCR for scanned PDFs
+- Login and multi-user notebooks
+- Better voices with a proper text-to-speech API
+
+## Tech stack
+
+Streamlit · Google Gemini API (`google-genai`) · pypdf · python-docx · BeautifulSoup · scikit-learn · gTTS
