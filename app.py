@@ -35,7 +35,7 @@ load_dotenv()  # reads .env for local development
 # --------------------------------------------------------------------------
 st.set_page_config(page_title="StudyLM", page_icon="📓", layout="wide")
 
-DEFAULT_MODEL = "gemini-2.5-flash"  # change in the sidebar if a newer model exists
+DEFAULT_MODEL = "gemini-3.5-flash-lite"  # change in the sidebar if Google retires it
 MAX_CONTEXT_CHARS = 400_000  # safety limit for "whole notebook" tools
 CHUNK_SIZE = 1200
 CHUNK_OVERLAP = 200
